@@ -1,0 +1,27 @@
+{
+  "format": "taskpilot-workflow",
+  "version": 2,
+  "name": "목록 검토 · 조건 분기와 반복",
+  "description": "미처리 행을 최대 10개까지 열어 읽기 전용 검토를 수행하는 예시입니다. 제출·저장·전송 행동은 포함하지 않습니다.",
+  "tags": ["목록", "검토", "조건", "반복"],
+  "variables": { "status": "미처리", "listTitle": "업무 목록" },
+  "safety": { "maxIterations": 20, "stopOnUnexpectedPage": true, "stopOnLoginPrompt": true },
+  "steps": [
+    { "id": "verify-list", "type": "assertVisibleText", "text": "${listTitle}", "onFailure": "stop" },
+    { "id": "wait-rows", "type": "waitFor", "selector": "table tbody tr", "timeoutMs": 5000, "onFailure": "stop" },
+    { "id": "each-row", "type": "forEach", "selector": "table tbody tr", "itemAlias": "row", "limit": 10, "body": [
+      { "id": "unprocessed-only", "type": "if", "condition": { "all": [
+        { "type": "textIncludes", "selector": "${row} .status", "value": "${status}" },
+        { "type": "notExists", "selector": "${row} .locked" }
+      ] }, "then": [
+        { "id": "open-detail", "type": "action", "action": { "type": "click", "selector": "${row} a.detail-link", "label": "상세 보기", "requiresHumanApproval": false } },
+        { "id": "wait-detail", "type": "waitForText", "text": "상세", "timeoutMs": 4000, "onFailure": "stop" },
+        { "id": "return-list", "type": "action", "action": { "type": "click", "selector": "a.back-to-list", "label": "목록으로 돌아가기", "requiresHumanApproval": false } },
+        { "id": "retry-list", "type": "retry", "attempts": 2, "delayMs": 600, "body": [
+          { "id": "wait-list-again", "type": "waitForText", "text": "${listTitle}", "timeoutMs": 3000, "onFailure": "stop" }
+        ] }
+      ], "else": [ { "id": "skip", "type": "log", "message": "상태 또는 잠금 조건으로 행을 건너뜁니다." } ] }
+    ] },
+    { "id": "done", "type": "log", "message": "검토 후보 반복 처리를 마쳤습니다. 실제 저장·제출은 사용자가 수행합니다." }
+  ]
+}

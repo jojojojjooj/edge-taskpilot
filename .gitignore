@@ -1,0 +1,12 @@
+.manus-logs/
+dist/
+node_modules/
+package/
+*.zip
+.project-config.json
+client/
+server/
+shared/
+ideas.md
+todo.md
+research/
